@@ -33,7 +33,7 @@ canvas{position:absolute;inset:0;display:block}
 #fg{pointer-events:none;z-index:6}
 
 /* intro */
-#intro{position:absolute;z-index:7;top:calc(env(safe-area-inset-top,0px) + clamp(22px,4vh,44px));left:0;right:0;
+#intro{position:absolute;z-index:7;top:calc(env(safe-area-inset-top,0px) + clamp(64px,8vh,84px));left:0;right:0;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none;
   text-shadow:0 1px 18px rgba(255,255,255,.55)}
 #intro .intro-row{display:flex;align-items:center;gap:clamp(20px,4vw,60px)}
@@ -71,6 +71,11 @@ canvas{position:absolute;inset:0;display:block}
 #greetBub p{margin:0 0 .35em}
 #greetBub .gb-next{display:block;margin-top:8px;font:500 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:#8a8c92}
 #greetBub.flip{transform-origin:100% 100%}#greetBub.flip::after{left:auto;right:22px;border-left-width:12px;border-right-width:4px}
+#sndBtn{position:fixed;z-index:11;left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 14px);display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 10px;border-radius:22px;border:1.5px solid rgba(15,42,68,.35);background:rgba(255,255,255,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:var(--ink);font:500 13px/1 var(--body);cursor:pointer;box-shadow:0 6px 18px -8px rgba(15,42,68,.45);transition:background .2s}
+#sndBtn:hover{background:#fff}#sndBtn svg{width:20px;height:20px;display:block}#sndBtn .w{transition:opacity .2s}#sndBtn[aria-pressed="false"] .w{opacity:0}#sndBtn[aria-pressed="true"] .x{opacity:0}
+#sndBtn:focus{outline:none}#sndBtn:focus-visible{outline:3px solid var(--canoe);outline-offset:3px}
+html.locked #sndBtn{z-index:40;background:rgba(255,255,255,.85)}
+@media (max-width:700px){#sndBtn span{display:none}#sndBtn{padding:0 10px}}
 #rapMsg{position:fixed;z-index:6;left:0;top:calc(env(safe-area-inset-top,0px) + clamp(70px,13vh,130px));width:min(92vw,820px);text-align:center;pointer-events:none;opacity:0;will-change:transform,opacity;color:#16324a;text-shadow:0 1px 16px rgba(255,255,255,.7)}
 @media(max-width:700px){#rapMsg{top:calc(env(safe-area-inset-top,0px) + 120px);width:88vw}}
 #rapMsg p{margin:0}
@@ -776,6 +781,7 @@ blockquote{margin:28px 0 0;padding-left:16px;border-left:3px solid var(--canoe);
 <button id="brand" type="button" aria-label="Zoe Hirtle, back to the start" hidden><span>Zoe Hirtle<small>Interior Design</small></span></button>
 
 <button type="button" id="introLogo" aria-label="Open: about my logo"><img src="img/zoe-logo2.png?v=2" alt="Zoe’s hand-carved magpie stamp logo"></button>
+<button id="sndBtn" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>Sound on</span></button>
 <div id="rapMsg" aria-hidden="true"><p class="rm-a">You’ve reached the rapids,</p><p class="rm-b">You Got This!</p><p class="rm-c">As I always say, when life seems scary that’s when you jump!</p></div>
 <nav id="hud" aria-label="River stops"><div class="bar">
   <div id="where" aria-live="polite"><small>Next stop</small><strong>My Values</strong></div>
@@ -1485,6 +1491,99 @@ function greetThenNotebook(i){
   T.push(setTimeout(finish,2900+read));
   const keep=()=>{if(done)return;if(bub.classList.contains("on"))place();requestAnimationFrame(keep)};keep();
 }
+
+/* ---------- sound: river, paddle splashes, birds, little click sounds (all made in the browser, no files) ---------- */
+const SND={on:false,ac:null,master:null,river:null,rf:null,rapG:null,rapF:null,lastSin:0,birdT:0,noise:null};
+function sndNoise(ac){const n=ac.sampleRate*2,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=l*3.5}return b}
+function sndWhite(ac){const n=ac.sampleRate*1,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b}
+function sndInit(){if(SND.ac)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ac=new AC();SND.ac=ac;
+  SND.master=ac.createGain();SND.master.gain.value=0;SND.master.connect(ac.destination);SND.noise=sndNoise(ac);SND.white=sndWhite(ac);
+  const src=ac.createBufferSource();src.buffer=SND.noise;src.loop=true;
+  SND.rf=ac.createBiquadFilter();SND.rf.type="lowpass";SND.rf.frequency.value=420;SND.river=ac.createGain();SND.river.gain.value=.06;
+  src.connect(SND.rf).connect(SND.river).connect(SND.master);src.start();
+  // a slow swell so the river breathes
+  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.09;lg.gain.value=.02;lfo.connect(lg).connect(SND.river.gain);lfo.start();
+  // rapids: brighter white water that rises as you get close
+  const s2=ac.createBufferSource();s2.buffer=SND.white;s2.loop=true;SND.rapF=ac.createBiquadFilter();SND.rapF.type="bandpass";SND.rapF.frequency.value=1400;SND.rapF.Q.value=.6;
+  SND.rapG=ac.createGain();SND.rapG.gain.value=0;s2.connect(SND.rapF).connect(SND.rapG).connect(SND.master);s2.start()}
+function sndSet(on){SND.on=on;const b=$("#sndBtn");b.setAttribute("aria-pressed",on?"true":"false");b.querySelector("span").textContent=on?"Sound off":"Sound on";
+  try{localStorage.setItem("river-sound",on?"1":"0")}catch(e){}
+  if(on){sndInit();if(!SND.ac)return;SND.ac.resume();SND.master.gain.setTargetAtTime(.9,SND.ac.currentTime,.4);SND.birdT=performance.now()+2500}
+  else if(SND.ac){SND.master.gain.setTargetAtTime(0,SND.ac.currentTime,.15)}}
+$("#sndBtn").addEventListener("click",e=>{e.stopPropagation();sndSet(!SND.on);if(SND.on)sndBlip(660,990,.08,.12)});
+function sndOk(){return SND.on&&SND.ac&&SND.ac.state==="running"}
+function sndBurst(dur,freq,q,vol,type){if(!sndOk())return;const ac=SND.ac,t=ac.currentTime,s=ac.createBufferSource();s.buffer=SND.white;
+  const f=ac.createBiquadFilter();f.type=type||"bandpass";f.frequency.setValueAtTime(freq,t);f.Q.value=q;const g=ac.createGain();
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.15);g.gain.exponentialRampToValueAtTime(.0005,t+dur);
+  s.connect(f).connect(g).connect(SND.master);s.start(t,Math.random()*.5);s.stop(t+dur+.05);return f}
+function sndBlip(f0,f1,dur,vol,wave){if(!sndOk())return;const ac=SND.ac,t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=wave||"sine";
+  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+dur);
+  o.connect(g).connect(SND.master);o.start(t);o.stop(t+dur+.02)}
+function sndSplash(v){const f=sndBurst(.35,900+Math.random()*500,1.2,.16*v);if(f)f.frequency.exponentialRampToValueAtTime(380,SND.ac.currentTime+.3)}
+function sndPop(){sndBlip(420,1500,.12,.22);setTimeout(()=>sndBlip(900,1900,.06,.08),40)}
+function sndRustle(){sndBurst(.28,2600,.9,.12,"highpass")}
+function sndKnock(){sndBlip(180,90,.12,.35,"triangle");setTimeout(()=>sndBlip(240,120,.09,.2,"triangle"),70)}
+let wNext=0,lapNext=0;
+function sndWater(rk){const now=performance.now();if(now>lapNext){lapNext=now+1600+Math.random()*2600;const ac=SND.ac,t=ac.currentTime,s=ac.createBufferSource();s.buffer=SND.noise;
+    const f=ac.createBiquadFilter();f.type="lowpass";f.frequency.setValueAtTime(380,t);f.frequency.linearRampToValueAtTime(900,t+.5);f.frequency.linearRampToValueAtTime(300,t+1.4);
+    const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.45);g.gain.linearRampToValueAtTime(0,t+1.5);
+    s.connect(f).connect(g).connect(SND.master);s.start(t,Math.random());s.stop(t+1.6)}}
+/* realistic-ish birds: smooth whistled syllables with warble, panned and placed in a little reverb */
+let birdBus=null;
+function sndBirdBus(){if(birdBus)return birdBus;const ac=SND.ac,inp=ac.createGain(),lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=7500;
+  const hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=900;
+  const n=Math.floor(ac.sampleRate*1.6),ir=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}
+  const cv=ac.createConvolver();cv.buffer=ir;const wet=ac.createGain();wet.gain.value=.32;const dry=ac.createGain();dry.gain.value=.85;
+  inp.connect(hp).connect(lp);lp.connect(dry).connect(SND.master);lp.connect(cv).connect(wet).connect(SND.master);birdBus=inp;return inp}
+function birdVoice(pan,dist){const ac=SND.ac,g=ac.createGain();g.gain.value=dist;let out=g;
+  if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(sndBirdBus())}else g.connect(sndBirdBus());return g}
+// one syllable: pitch follows the given contour (array of Hz), with fast warble, smooth bell envelope
+function syl(out,t,dur,contour,vol,wRate,wDepth,wave){const ac=SND.ac,o=ac.createOscillator(),g=ac.createGain(),N=48,fc=new Float32Array(N),ec=new Float32Array(N);
+  o.type=wave||"sine";
+  for(let i=0;i<N;i++){const u=i/(N-1),k=u*(contour.length-1),a=Math.floor(k),b=Math.min(contour.length-1,a+1),f=contour[a]+(contour[b]-contour[a])*(k-a);
+    fc[i]=f*(1+(wDepth||0)*Math.sin(u*dur*(wRate||0)*6.283));ec[i]=vol*Math.pow(Math.sin(Math.PI*Math.min(1,u*1.15)),1.6)}
+  o.frequency.setValueCurveAtTime(fc,t,dur);g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(ec,t+.001,dur-.002);
+  o.connect(g).connect(out);o.start(t);o.stop(t+dur+.02);
+  // a faint second harmonic gives the whistle some body
+  const o2=ac.createOscillator(),g2=ac.createGain();o2.frequency.setValueCurveAtTime(fc.map(x=>x*2),t,dur);g2.gain.setValueAtTime(0,t);g2.gain.setValueCurveAtTime(ec.map(x=>x*.12),t+.001,dur-.002);o2.connect(g2).connect(out);o2.start(t);o2.stop(t+dur+.02)}
+const brnd=(a,b)=>a+Math.random()*(b-a);
+function birdOut(){return birdVoice(brnd(-.8,.8),brnd(.35,.9))}
+// American robin: cheery up-and-down carolled phrases
+function sndSong(){if(!sndOk())return;const o=birdOut();let t=SND.ac.currentTime+.05;const n=3+Math.floor(brnd(0,4));
+  for(let k=0;k<n;k++){const b=brnd(2100,2900),d=brnd(.16,.26);syl(o,t,d,[b*.9,b*1.18,b*1.05,b*.82],.16,brnd(35,60),.03);t+=d+brnd(.07,.16)}}
+// black-capped chickadee "fee-bee"
+function sndChickadee(){if(!sndOk())return;const o=birdOut(),t=SND.ac.currentTime+.05,b=brnd(3700,4000);
+  syl(o,t,.32,[b,b*.985],.15,0,0);syl(o,t+.42,.24,[b*.86,b*.83,b*.86,b*.84],.13,22,.012)}
+// warbler: fast trill of tiny down-slurred notes
+function sndTrill(){if(!sndOk())return;const o=birdOut();let t=SND.ac.currentTime+.05;const n=8+Math.floor(brnd(0,8)),b=brnd(4800,6200);
+  for(let k=0;k<n;k++){const f=b*(1-k*.012);syl(o,t,.045,[f*1.25,f*.8],.1,0,0);t+=.06}
+  if(Math.random()<.5)syl(o,t+.03,.12,[b*.7,b*.95],.11,0,0)}
+// white-throated sparrow "Oh sweet Canada Canada"
+function sndWhistle(){if(!sndOk())return;const o=birdOut();let t=SND.ac.currentTime+.05;const b=brnd(3000,3400);
+  syl(o,t,.55,[b,b],.15,6,.004);t+=.62;syl(o,t,.5,[b*1.25,b*1.25],.14,6,.004);t+=.56;
+  const r=1+Math.floor(brnd(1,3));for(let k=0;k<r*3;k++){syl(o,t,.14,[b*1.32,b*1.3],.12,0,0);t+=.17}}
+// magpie: harsh rattling "chak-chak-chak"
+function sndMagpie(){if(!sndOk())return;const ac=SND.ac,o=birdOut();const n=3+Math.floor(brnd(0,4));let t=ac.currentTime+.03;
+  for(let k=0;k<n;k++){const s=ac.createBufferSource();s.buffer=SND.white;const bp=ac.createBiquadFilter();bp.type="bandpass";bp.frequency.value=brnd(1800,2600);bp.Q.value=3;
+    const g=ac.createGain(),d=brnd(.07,.1);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    const am=ac.createOscillator(),amg=ac.createGain();am.frequency.value=brnd(140,190);amg.gain.value=.35;am.connect(amg).connect(g.gain);am.start(t);am.stop(t+d);
+    s.connect(bp).connect(g).connect(o);s.start(t,Math.random()*.5);s.stop(t+d+.02);
+    syl(o,t,d*.8,[1500,1300],.05,0,0,"sawtooth");t+=d+brnd(.05,.09)}}
+function soundTick(rk,spd,phase){if(!sndOk())return;const ac=SND.ac,t=ac.currentTime;
+  SND.river.gain.setTargetAtTime(.055+Math.min(spd/6000,.04)+rk*.2,t,.3);SND.rf.frequency.setTargetAtTime(420+rk*1300+Math.min(spd,900)*.2,t,.3);sndWater(rk);
+  SND.rapG.gain.setTargetAtTime(rk*.22,t,.25);
+  const s=Math.sin(phase);if(SND.lastSin<0&&s>=0&&spd>25)sndSplash(Math.min(1,.35+spd/700));SND.lastSin=s;
+  const now=performance.now();if(now>SND.birdT){SND.birdT=now+1800+Math.random()*4200;if(!panelOpen&&rk<.5){const B=[sndMagpie,sndSong,sndChickadee,sndTrill,sndWhistle,sndSong];B[Math.floor(Math.random()*B.length)]();if(Math.random()<.3)setTimeout(()=>B[Math.floor(Math.random()*B.length)](),500+Math.random()*900)}}}
+// little sounds on clicks, chosen by what was clicked
+addEventListener("click",e=>{if(!sndOk())return;const el=e.target.closest("button,a,.bk-page");if(!el||el.id==="sndBtn")return;
+  if(el.classList.contains("rf-bub"))sndPop();
+  else if(el.classList.contains("mp"))sndMagpie();
+  else if(el.classList.contains("rock"))sndKnock();
+  else if(el.classList.contains("bk-page")||el.closest(".bk-ctrl,.vw-ctrl,.pp")||el.classList.contains("vw-next")||el.classList.contains("vw-prev"))sndRustle();
+  else if(el.classList.contains("os-planet")||el.classList.contains("cf-c")||el.id==="introLogo")sndBlip(520,1250,.22,.14);
+  else sndBlip(700,1000,.05,.07)},true);
+document.addEventListener("visibilitychange",()=>{if(!SND.ac)return;if(document.hidden)SND.ac.suspend();else if(SND.on)SND.ac.resume()});
+try{if(localStorage.getItem("river-sound")==="1"){const once=()=>{removeEventListener("pointerdown",once,true);removeEventListener("keydown",once,true);if(!SND.on)sndSet(true)};addEventListener("pointerdown",once,true);addEventListener("keydown",once,true)}}catch(e){}
 /* ---------- rapids at the end of the river ---------- */
 const rapidsAt=wx=>{const p=(wx-rapX0)/rapLen;return p>0&&p<1?Math.pow(Math.sin(Math.PI*p),.4):0};
 function rapids(ctx,cam,t){
@@ -1818,6 +1917,7 @@ function frame(now){
     const fx=0,fy=0,fr=0;
     canoe.style.transform=`translate3d(${canoeX-canoeW/2+fx}px,${waterY-154*cs+bob+fy}px,0) rotate(${rot+fr}deg)`;
     if(GREET.on){const gt=(performance.now()-GREET.t0)/1000;$("#waveRot").setAttribute("transform",`rotate(${(Math.sin(gt*7)*13).toFixed(1)} 250 72)`)}else paddles(phase,amt);
+    soundTick(rk,speed,phase);
     $("#tail").setAttribute("transform",`rotate(${Math.sin(t*2.4)*2.5-amt*3} 320 60)`);
     $("#intro").style.opacity=clamp(1-cam/(W*.3),0,1);
     {const rm=$("#rapMsg"),mw=rm.offsetWidth,cx=rapX0+W*.12-cam,vis=cx>-mw*.6&&cx<W+mw*.6;
